@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UpCredential · CPDAS Packet Builder (Res. 2165 format)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --navy:#1f3a5f; --blue:#2b6cb0; --accent:#dd6b20; --bg:#f4f6f9; --card:#fff;
+    --line:#dfe4ea; --ink:#1a202c; --muted:#6b7280; --ok:#2f855a; --okbg:#e9f6ee;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.45}
+  header{background:linear-gradient(100deg,var(--navy),var(--blue));color:#fff;padding:22px 26px}
+  header h1{margin:0;font-size:20px;letter-spacing:.2px}
+  header p{margin:4px 0 0;opacity:.85;font-size:13px}
+  .wrap{max-width:960px;margin:0 auto;padding:22px 18px 80px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;
+    box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .card h2{margin:0 0 4px;font-size:16px;color:var(--navy)}
+  .card .sub{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+  .step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;
+    background:var(--blue);color:#fff;font-size:12px;font-weight:700;margin-right:8px}
+  label{display:block;font-size:12px;font-weight:600;color:#374151;margin:10px 0 4px}
+  input[type=text],input[type=email],input[type=number],textarea,select{
+    width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;font-family:inherit;background:#fff}
+  textarea{resize:vertical;min-height:64px}
+  select{cursor:pointer}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 16px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  button{cursor:pointer;font-family:inherit}
+  .btn{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.accent{background:var(--accent)}
+  .btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+  .btn.sm{padding:7px 12px;font-size:12.5px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .modcard{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;margin:12px 0;background:#fcfcfd}
+  .modcard h3{margin:0 0 10px;font-size:14px;color:var(--accent)}
+  .file{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .filebtn{display:inline-block;background:#eef2f7;border:1px dashed #b7c3d4;border-radius:8px;padding:8px 12px;font-size:12.5px;color:#33455f}
+  .fname{font-size:12px;color:var(--ok);font-weight:600}
+  .fname.empty{color:#b91c1c;font-weight:500}
+  input[type=file]{display:none}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:3px;font-weight:400}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .pill{font-size:11px;background:#eef2f7;color:#33455f;border-radius:20px;padding:3px 10px}
+  .status{font-size:13px;margin-top:10px;min-height:18px}
+  .status.ok{color:var(--ok)} .status.err{color:#b91c1c} .status.work{color:var(--blue)}
+  iframe{width:100%;height:560px;border:1px solid var(--line);border-radius:10px;margin-top:12px;background:#fff}
+  .note{background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:10px 12px;font-size:12px;color:#7c2d12;margin-top:12px}
+  .order{font-size:12px;color:var(--muted);margin-top:8px}
+  .order b{color:var(--navy)}
+  a.dl{display:inline-block;margin-top:12px}
+
+  /* auto-filled field styling */
+  .auto{background:var(--okbg);border-color:#bfe3cd}
+  .autotag{display:inline-block;font-size:10.5px;font-weight:700;color:var(--ok);background:var(--okbg);
+    border:1px solid #bfe3cd;border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+  .youtag{display:inline-block;font-size:10.5px;font-weight:700;color:#9a3412;background:#fff2e6;
+    border:1px solid #fed7aa;border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+  .fromlist{background:#f7fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px}
+  .cite{display:inline-block;font-size:10.5px;color:var(--muted);background:#f1f5f9;border:1px solid var(--line);
+    border-radius:5px;padding:1px 6px;margin-left:4px;font-weight:400}
+
+  /* gap list */
+  .gapitem{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;margin-top:10px;background:#fff}
+  .gapitem textarea{border:none;padding:0;min-height:46px;font-size:13.5px}
+  .gapitem textarea:focus{outline:none}
+  .gapmeta{font-size:11px;color:var(--muted);margin-top:4px}
+  .del{background:none;border:none;color:var(--muted);font-size:19px;line-height:1;padding:0 4px;cursor:pointer}
+  .del:hover{color:#b91c1c}
+  .prompts{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:11px 13px;font-size:12.5px;color:#475569;margin-top:12px}
+  .prompts b{display:block;color:var(--navy);margin-bottom:5px;font-size:13px}
+  .prompts ul{margin:5px 0 0;padding-left:18px}
+  .prompts li{margin:3px 0}
+  .flag{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:9px 12px;font-size:12px;margin-top:10px}
+  @media(max-width:620px){.grid,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>CPDAS Packet Builder <span style="opacity:.7;font-weight:400;font-size:14px">· Res. 2165 format</span></h1>
+  <p>Turn your UpCredential module documents into one PRC-ready PDF — auto-filled, correctly ordered, print-and-sign.</p>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2><span class="step">1</span>How many modules are you submitting?</h2>
+    <p class="sub">One certificate, program of activities, and narrative report will be prepared per module.</p>
+    <div class="row">
+      <div style="width:130px">
+        <input type="number" id="modCount" min="1" max="40" value="3">
+      </div>
+      <button class="btn" onclick="buildModuleCards()">Set modules</button>
+      <button class="btn ghost sm" onclick="loadSample()">Load sample data (demo)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>Your details</h2>
+    <p class="sub">Filled once for the whole packet. These populate Part I of the CPDD-03 form and the opening section of every narrative report.</p>
+    <div class="grid">
+      <div><label>Full name</label><input type="text" id="p_name"></div>
+      <div><label>Profession</label><input type="text" id="p_profession" value="CPA"></div>
+      <div><label>License / PIC No.</label><input type="text" id="p_license"></div>
+      <div><label>Date issued</label><input type="text" id="p_issued" placeholder="e.g. June 07, 1982"></div>
+      <div><label>Valid until</label><input type="text" id="p_valid" placeholder="e.g. June 22, 2026"></div>
+      <div><label>Cellphone no.</label><input type="text" id="p_cell"></div>
+    </div>
+    <label>Residence address</label><input type="text" id="p_residence">
+    <div class="grid">
+      <div><label>E-mail address</label><input type="email" id="p_email"></div>
+      <div><label>Telephone no.</label><input type="text" id="p_tel"></div>
+      <div><label>Company name (if employed)</label><input type="text" id="p_company"></div>
+      <div><label>Position</label><input type="text" id="p_position" value="CPA"></div>
+    </div>
+    <div class="grid">
+      <div><label>CPD Council of/for</label><input type="text" id="p_council" value="Accountancy"></div>
+      <div><label>Application date</label><input type="text" id="p_appdate" placeholder="e.g. June 04, 2026"></div>
+    </div>
+
+    <label>Your work functions over the last 5 years <span class="youtag">your words</span>
+      <span class="cite">Res. 2165 · 3.3.1</span></label>
+    <textarea id="p_duties" placeholder="Two or three lines. e.g. Monthly financial reporting, budget preparation and variance analysis, monitoring of the daily cash position, and coordination with external auditors."></textarea>
+    <p class="hint">Written once. It appears as Section 1 of every narrative report in this packet — you never retype it.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">3</span>My Skill Gaps and Challenges</h2>
+    <p class="sub">Every module you took answered <i>something</i> — a challenge in the role, a change in the standards, a capability
+      worth sharpening. List those here once, in your own words. Each module then points to whichever one it addressed.</p>
+
+    <div class="prompts">
+      <b>If nothing comes to mind, answer any of these instead:</b>
+      <ul>
+        <li>What has changed in the standards, rules, or systems that you want to stay ahead of?</li>
+        <li>Which part of the role has become harder or more demanding than it used to be?</li>
+        <li>What do you handle well but would like to do faster, or with less rework?</li>
+        <li>What would you want a sharper answer for the next time a client or the board asks?</li>
+        <li>What is coming up in the next year that you would rather be ready for than react to?</li>
+      </ul>
+    </div>
+
+    <div id="gapList"></div>
+    <div class="bar"><button class="btn ghost sm" onclick="addGap('')">+ Add another</button>
+      <button class="btn ghost sm" onclick="refreshGapPickers()">Update module dropdowns</button>
+      <span class="status" id="gapStatus"></span></div>
+    <p class="hint">Three to five is usually enough for a full compliance period. Each entry is dated, which is useful
+      if the Council asks when the challenge arose.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">4</span>Your modules</h2>
+    <p class="sub">Upload the Certificate and Program of Activities for each module — the title, date, and program details are read
+      out of them automatically. You only answer what the Council actually scores.</p>
+    <div id="modules"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">5</span>Professional ID Card (PIC)</h2>
+    <p class="sub">Upload one scan showing the front and back (image or PDF). Placed at the very front of the packet.</p>
+    <div class="file">
+      <label class="filebtn" for="idFile">Choose ID file…</label>
+      <input type="file" id="idFile" accept="image/*,application/pdf" onchange="setFileName(this,'idName')">
+      <span class="fname empty" id="idName">No file chosen</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">6</span>Build the packet</h2>
+    <p class="order">Final order: <b>PIC</b> → <b>CPDD-03 Form</b> → then per module <b>Certificate → Program of Activities → Narrative Report</b>.
+      Every page is numbered and labelled with its module.</p>
+    <div class="bar">
+      <button class="btn accent" id="buildBtn" onclick="buildPacket()">Generate merged PDF</button>
+      <span class="status" id="status"></span>
+    </div>
+    <div id="output"></div>
+    <div class="note"><b>Prototype note:</b> The CPDD-03 form and narrative reports are generated to match the official templates,
+      then merged. After downloading, <b>print the packet, sign the form and each narrative by hand</b>, then submit to PRC via CPDAS.
+      Narrative reports follow the structure required by PRC Resolution No. 2165, s. 2026. The four development goals below are
+      placeholder wording pending release of Annex A.</div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   PDF GENERATORS
+   ============================================================ */
+const { PDFDocument, StandardFonts, rgb } = PDFLib;
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+function makeGenerators(){
+  const BLACK = rgb(0,0,0);
+  const BAND = rgb(0.82,0.86,0.90);
+  function wrap(text,font,size,maxW){
+    const words=String(text??'').split(/\s+/).filter(Boolean);const lines=[];let cur='';
+    for(const w of words){const t=cur?cur+' '+w:w;
+      if(font.widthOfTextAtSize(t,size)>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}
+    if(cur)lines.push(cur);return lines.length?lines:[''];
+  }
+  function makeCanvas(doc,fonts){
+    const PW=612,PH=792,M=40,CW=PW-M*2;let page=doc.addPage([PW,PH]);let y=PH-M;
+    return{get page(){return page;},get y(){return y;},set y(v){y=v;},M,CW,PW,PH,left:M,right:PW-M,
+      need(h){if(y-h<M+30){page=doc.addPage([PW,PH]);y=PH-M;}},
+      text(str,x,size,o={}){page.drawText(String(str),{x,y:o.y??y,size,font:o.bold?fonts.b:fonts.r,color:o.color||BLACK});},
+      line(x1,y1,x2,y2,w=0.8){page.drawLine({start:{x:x1,y:y1},end:{x:x2,y:y2},thickness:w,color:BLACK});},
+      rect(x,yy,w,h,color){page.drawRectangle({x,y:yy,width:w,height:h,color});},
+      box(x,yy,w,h,bw=0.8){page.drawRectangle({x,y:yy,width:w,height:h,borderWidth:bw,borderColor:BLACK});}};
+  }
+
+  /* ---------- CPDD-03 application form (unchanged structure) ---------- */
+  function drawCPDD(doc,fonts,d){
+    const c=makeCanvas(doc,fonts);const{r:F,b:B}=fonts;const L0=c.left,R0=c.right,W=c.CW;
+    let hTop=c.y;const logoW=66,headH=58;
+    c.box(L0,hTop-headH,W,headH);c.box(L0,hTop-headH,logoW,headH);
+    c.page.drawText('PRC',{x:L0+20,y:hTop-34,size:13,font:B,color:rgb(0.15,0.28,0.5)});
+    c.page.drawText('SEAL',{x:L0+18,y:hTop-46,size:7,font:F,color:rgb(0.3,0.3,0.3)});
+    const hx=L0+logoW,hw=W-logoW;c.line(hx,hTop-22,R0,hTop-22);
+    let t1='Professional Regulation Commission';
+    c.page.drawText(t1,{x:hx+(hw-B.widthOfTextAtSize(t1,11))/2,y:hTop-16,size:11,font:B});
+    const titleLines=wrap('APPLICATION FORM FOR CREDITING ACTIVITIES THAT DID NOT GO THROUGH THE CPD COUNCIL FOR ACCREDITATION',B,9,hw-12);
+    let ty=hTop-33;for(const ln of titleLines){c.page.drawText(ln,{x:hx+(hw-B.widthOfTextAtSize(ln,9))/2,y:ty,size:9,font:B});ty-=10;}
+    c.y=hTop-headH-16;
+    const council=d.cpdCouncil||'Accountancy';const cdate=d.applicationDate||'';
+    const cl='CPD COUNCIL OF/FOR  ';
+    const totalW=B.widthOfTextAtSize(cl,10)+F.widthOfTextAtSize('  '+council+'        '+cdate,10);
+    const cx=L0+(W-totalW)/2;c.text(cl,cx,10,{bold:true});
+    const uw=F.widthOfTextAtSize('  '+council+'        '+cdate+'  ',10);
+    c.text('  '+council+'        '+cdate,cx+B.widthOfTextAtSize(cl,10),10);
+    c.line(cx+B.widthOfTextAtSize(cl,10),c.y-2,cx+B.widthOfTextAtSize(cl,10)+uw,c.y-2);c.y-=18;
+    function band(label){c.need(16);c.rect(L0,c.y-14,W,14,BAND);c.box(L0,c.y-14,W,14);c.text(label,L0+4,9,{bold:true,y:c.y-11});c.y-=14;}
+    function fieldRow(cells){const tf=cells.reduce((s,x)=>s+(x.flex||1),0);const rowH=22;c.need(rowH);let x=L0;const yTop=c.y;
+      for(const cell of cells){const w=W*(cell.flex||1)/tf;c.box(x,yTop-rowH,w,rowH);
+        c.page.drawText(cell.label,{x:x+3,y:yTop-9,size:7.5,font:F,color:rgb(0.2,0.2,0.2)});
+        if(cell.value){const v=wrap(cell.value,B,9,w-8);c.page.drawText(v[0],{x:x+5,y:yTop-19,size:9,font:B});}x+=w;}c.y-=rowH;}
+    band('Part I. Personal Information');
+    fieldRow([{label:'Name:',value:d.name,flex:1}]);
+    fieldRow([{label:'Profession:',value:d.profession,flex:3},{label:'License No.:',value:d.licenseNo,flex:2}]);
+    fieldRow([{label:'Date Issued:',value:d.dateIssued,flex:3},{label:'Valid Until:',value:d.validUntil,flex:2}]);
+    fieldRow([{label:'Residence Address:',value:d.residence,flex:1}]);
+    fieldRow([{label:'Telephone No.:',value:d.telephone,flex:3},{label:'Fax No.:',value:d.fax,flex:2}]);
+    fieldRow([{label:'Cellphone No.:',value:d.cellphone,flex:3},{label:'E-mail Address:',value:d.email,flex:2}]);
+    fieldRow([{label:'Company Name (if employed):',value:d.companyName,flex:3},{label:'Position:',value:d.position,flex:2}]);
+    fieldRow([{label:'Company Address:',value:d.companyAddress,flex:3},{label:'Telephone No.:',value:d.companyTel,flex:2}]);
+    band('Part II. Nature of CPD Programs');
+    const cols=[{t:'Formal',flex:2},{t:'Non-Formal',flex:4},{t:'Informal (Professional Work Experience)',flex:3},{t:'Others',flex:2}];
+    const totF=cols.reduce((s,x)=>s+x.flex,0);const colX=[];let xx=L0;
+    for(const col of cols){colX.push({x:xx,w:W*col.flex/totF});xx+=W*col.flex/totF;}
+    const headH2=26;c.need(headH2);let hy=c.y;
+    cols.forEach((col,i)=>{c.box(colX[i].x,hy-headH2,colX[i].w,headH2);const ls=wrap(col.t,B,8,colX[i].w-6);let yy=hy-11;
+      for(const ln of ls){c.page.drawText(ln,{x:colX[i].x+(colX[i].w-B.widthOfTextAtSize(ln,8))/2,y:yy,size:8,font:B});yy-=9;}});c.y-=headH2;
+    const titles=(d.moduleTitles&&d.moduleTitles.length)?d.moduleTitles:[''];
+    for(const title of titles){const nf=wrap(title,B,8.5,colX[1].w-8);const rowH=Math.max(16,nf.length*10+6);c.need(rowH);const ry=c.y;
+      cols.forEach((col,i)=>c.box(colX[i].x,ry-rowH,colX[i].w,rowH));let ny=ry-12;
+      for(const ln of nf){c.page.drawText(ln,{x:colX[1].x+4,y:ny,size:8.5,font:B});ny-=10;}c.y-=rowH;}
+    band('Part III. Acknowledgment');const ackH=96;c.need(ackH);const ay=c.y;c.box(L0,ay-ackH,W,ackH);
+    const p1='I hereby certify that the above information written by me are true and correct to the best of my knowledge and belief. I further authorize PRC and other agencies to investigate the authenticity of all the documents presented.';
+    const p2='I am agreeing to the PRC Privacy Notice and giving my consent to the collection and processing of my personal data in accordance thereto.';
+    let py=ay-11;for(const ln of wrap(p1,F,8.5,W-16)){c.page.drawText(ln,{x:L0+6,y:py,size:8.5,font:F});py-=10;}py-=4;
+    for(const ln of wrap(p2,F,8.5,W-16)){c.page.drawText(ln,{x:L0+6,y:py,size:8.5,font:F});py-=10;}
+    const sigCX=L0+W/2;let syy=ay-ackH+42;
+    if(d.name)c.page.drawText(d.name,{x:sigCX-B.widthOfTextAtSize(d.name,9)/2,y:syy+2,size:9,font:B});
+    c.line(sigCX-90,syy,sigCX+90,syy);
+    c.page.drawText('(Signature Over Printed Name)',{x:sigCX-F.widthOfTextAtSize('(Signature Over Printed Name)',8)/2,y:syy-9,size:8,font:F});
+    const pos=d.position||'';if(pos)c.page.drawText(pos,{x:sigCX-B.widthOfTextAtSize(pos,9)/2,y:syy-20,size:9,font:B});
+    c.line(sigCX-70,syy-22,sigCX+70,syy-22);c.page.drawText('Position',{x:sigCX-F.widthOfTextAtSize('Position',8)/2,y:syy-31,size:8,font:F});
+    if(cdate)c.page.drawText(cdate,{x:sigCX-B.widthOfTextAtSize(cdate,9)/2,y:syy-42,size:9,font:B});
+    c.line(sigCX-60,syy-44,sigCX+60,syy-44);c.page.drawText('Date',{x:sigCX-F.widthOfTextAtSize('Date',8)/2,y:syy-53,size:8,font:F});
+    c.y-=ackH;
+    band('Part IV. Assessment and Review');
+    fieldRow([{label:'Regulation Division:  Assessed by: ______  Date: ______  Remarks: ______',flex:3},{label:'Cash Division:  Amount: _____  O.R. No.: _____  Date: _____',flex:2}]);
+    band('Part V. Action taken by the CPD Council');
+    fieldRow([{label:'[  ] Approved    [  ] Disapproved    [  ] Deferred pending compliance      Credit Units Granted: _________',flex:1}]);
+    fieldRow([{label:'Chairperson: ______________     Member: ____________     Member: ____________     Date: _________',flex:1}]);
+    return doc;
+  }
+
+  /* ---------- NARRATIVE REPORT — PRC Res. 2165 s.2026 structure ---------- */
+  function drawNarrative(doc,fonts,m){
+    const c=makeCanvas(doc,fonts);const{r:F,b:B}=fonts;const L0=c.left,W=c.CW;c.y=c.PH-56;
+
+    // title block
+    c.text('NARRATIVE REPORT ON SELF-DIRECTED LEARNING',L0,13,{bold:true});c.y-=15;
+    c.text('Submitted under PRC Resolution No. 2165, s. 2026',L0,9,{color:rgb(.35,.35,.35)});c.y-=6;
+    c.line(L0,c.y,L0+W,c.y,1.1);c.y-=16;
+
+    // compact identification header — no duplication of module content
+    function idLine(label,value){
+      if(!value)return;
+      c.need(14);
+      c.text(label+': ',L0,9.5,{bold:true});
+      const lw=B.widthOfTextAtSize(label+': ',9.5);
+      const v=wrap(value,F,9.5,W-lw);
+      c.page.drawText(v[0]||'',{x:L0+lw,y:c.y,size:9.5,font:F});c.y-=12;
+      for(let i=1;i<v.length;i++){c.need(12);c.page.drawText(v[i],{x:L0+lw,y:c.y,size:9.5,font:F});c.y-=12;}
+    }
+    idLine('Module',m.title);
+    idLine('Date conducted',m.dateConducted);
+    idLine('Participant',m.participantName+(m.licenseNo?'  ·  PRC License No. '+m.licenseNo:''));
+    c.y-=4;
+    const xref='Full program details, duration, and declared learning objectives appear in the Program of Activities filed immediately before this report and are not repeated here.';
+    for(const ln of wrap(xref,F,8,W)){c.need(11);c.page.drawText(ln,{x:L0,y:c.y,size:8,font:F,color:rgb(.42,.42,.42)});c.y-=10;}
+    c.y-=10;
+
+    function section(num,head,cite){
+      c.need(34);
+      c.text(num+'. '+head,L0,10.5,{bold:true});
+      if(cite){const hw2=B.widthOfTextAtSize(num+'. '+head,10.5);
+        c.page.drawText(cite,{x:L0+hw2+8,y:c.y,size:7.5,font:F,color:rgb(.5,.5,.5)});}
+      c.line(L0,c.y-3,L0+W,c.y-3,0.6);c.y-=16;
+    }
+    function para(txt,opt={}){
+      if(!txt)return;
+      const size=opt.size||10.5;
+      for(const ln of wrap(txt,opt.bold?B:F,size,W-(opt.indent||0))){
+        c.need(14);c.page.drawText(ln,{x:L0+(opt.indent||0),y:c.y,size,font:opt.bold?B:F});c.y-=13.5;}
+      c.y-=opt.gap??7;
+    }
+    function keyval(k,v){
+      if(!v)return;
+      c.need(14);
+      c.text(k+': ',L0,10.5,{bold:true});
+      const lw=B.widthOfTextAtSize(k+': ',10.5);
+      const lines=wrap(v,F,10.5,W-lw);
+      c.page.drawText(lines[0]||'',{x:L0+lw,y:c.y,size:10.5,font:F});c.y-=13.5;
+      for(let i=1;i<lines.length;i++){c.need(14);c.page.drawText(lines[i],{x:L0,y:c.y,size:10.5,font:F});c.y-=13.5;}
+      c.y-=7;
+    }
+
+    section('1','NATURE OF CURRENT WORK','3.3.1');
+    keyval('Position',(m.position||'')+(m.company?', '+m.company:''));
+    para('Work functions and responsibilities held over the immediately preceding five-year period:',{size:10,gap:3});
+    para(m.duties||'—');
+
+    section('2','SKILL GAP OR CHALLENGE ADDRESSED','3.3.2');
+    keyval('Domain',m.domain||'—');
+    para('Gap or challenge identified:',{size:10,gap:3});
+    para(m.gap||'—');
+    if(m.gapStory){para('How this presented in practice:',{size:10,gap:3});para(m.gapStory);}
+
+    section('3','PROFESSIONAL DEVELOPMENT GOAL','3.3.3');
+    para(m.pdg||'—');
+
+    section('4','ACHIEVED LEARNING OUTCOME','3.3.4 · 4.2');
+    keyval('Level of learning demonstrated',m.bloom||'—');
+    para(m.outcome||'—');
+
+    section('5','PROFESSIONAL DEVELOPMENT ACTIVITIES AND LEARNING RESOURCES','3.4 · 3.5');
+    keyval('Resource category','Material — online learning platform and module materials');
+    para(m.activities||'—');
+
+    section('6','SUMMARY OF LEARNING','3.6 · 4.1.4');
+    para(m.summary||'—');
+
+    // signature
+    c.need(64);c.y-=10;
+    c.line(L0,c.y,L0+230,c.y,0.8);c.y-=12;
+    c.text(m.participantName||'',L0,10,{bold:true});c.y-=12;
+    c.text('Signature over printed name',L0,8,{color:rgb(.4,.4,.4)});c.y-=18;
+    c.text('Date: ______________________',L0,9.5);
+    return doc;
+  }
+  return{drawCPDD,drawNarrative};
+}
+const GEN=makeGenerators();
+
+/* ============================================================
+   TEXT EXTRACTION (pdf.js)
+   ============================================================ */
+async function pdfText(file){
+  const buf=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  let out=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const pg=await pdf.getPage(i);const tc=await pg.getTextContent();
+    out.push(tc.items.map(x=>x.str).join(' '));
+  }
+  return out.join('\n').replace(/\s+/g,' ').trim();
+}
+function parseCert(text){
+  const res={};
+  let m=text.match(/COMPLETION\s+(.*?)\s+Competence Area/i);
+  if(m)res.title=m[1].replace(/\s*,\s*/g,', ').trim();
+  m=text.match(/Issued On:?\s*([0-9]{4}-[0-9]{2}-[0-9]{2})/i);
+  if(m){const d=new Date(m[1]+'T00:00:00');
+    res.date=d.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});}
+  return res;
+}
+function parsePOA(text,fname){
+  const res={};
+  let m=text.match(/PROGRAM OF ACTIVITIES\s*(.*?)\s*ACTIVITIES\s*TIME/i);
+  if(m&&m[1].trim().length>4)res.title=m[1].trim();
+  if(!res.title){
+    const fm=(fname||'').match(/POA\s*-\s*LO\s*(.*?)(?:\s+merged.*)?\.pdf$/i);
+    if(fm)res.title=fm[1].replace(/_/g,' ').replace(/\s+/g,' ').trim();
+  }
+  const mins=[...text.matchAll(/(\d+)\s*minutes/gi)].map(x=>+x[1]);
+  if(mins.length)res.minutes=Math.max(...mins);
+  // objectives are read only to help the CPA recall the module — not printed in the narrative
+  let idx=text.search(/will be able to:?/i);
+  if(idx>-1){
+    let tail=text.slice(idx);
+    let items=tail.split(/\s(?=\d{1,2}\.\s)/).slice(1).map(s=>s.replace(/^\d{1,2}\.\s*/,'').trim());
+    items=items.map(s=>s.replace(/\s+(LEARNING|PROGRAM|By the end).*$/i,'').trim()).filter(x=>x.length>8);
+    if(items.length)res.objectives=items.slice(0,8);
+  }
+  return res;
+}
+
+/* ============================================================
+   OPTION SETS (from the resolution; wording softened per 3.3.2's
+   "or an opportunity for enhancement")
+   ============================================================ */
+const DOMAINS=[
+  ['Knowledge','Information or updates I wanted to be fully current on'],
+  ['Skill','A capability I wanted to sharpen or extend'],
+  ['Practice','Something I knew but was not yet applying consistently in the role']
+];
+const PDGS=[
+  ['PDG 1','Maintain competence in my current role'],
+  ['PDG 2','Deepen expertise in a specialised area of practice'],
+  ['PDG 3','Prepare for expanded responsibilities or advancement'],
+  ['PDG 4','Extend my practice into a new area or sector']
+];
+const BLOOM=[
+  ['Recalling','significant event'],
+  ['Converging','related events'],
+  ['Aligning','events into a single strand'],
+  ['Analyzing','the meaning of the single strand'],
+  ['Creating','innovation']
+];
+
+/* ============================================================
+   SKILL GAPS AND CHALLENGES LIST
+   ============================================================ */
+const today=()=>new Date().toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'});
+function addGap(text,date){
+  const host=document.getElementById('gapList');
+  const row=document.createElement('div');row.className='gapitem';
+  row.innerHTML=`<div style="flex:1">
+      <textarea placeholder="e.g. I can produce the cash report, but I have never had to defend forecast assumptions to the board.">${text||''}</textarea>
+      <div class="gapmeta">Added ${date||today()}</div></div>
+    <button class="del" title="Remove" onclick="this.closest('.gapitem').remove();refreshGapPickers()">&times;</button>`;
+  host.appendChild(row);
+  row.querySelector('textarea').addEventListener('blur',refreshGapPickers);
+}
+function readGaps(){
+  return [...document.querySelectorAll('#gapList .gapitem')].map(r=>({
+    text:r.querySelector('textarea').value.trim(),
+    date:r.querySelector('.gapmeta').textContent.replace('Added ','')
+  })).filter(g=>g.text.length>3);
+}
+function refreshGapPickers(){
+  const gaps=readGaps();
+  const st=document.getElementById('gapStatus');
+  st.className='status ok';st.textContent=gaps.length?gaps.length+' listed ✓':'';
+  modState.forEach((_,i)=>{
+    const sel=document.getElementById('gp'+i);if(!sel)return;
+    const prev=sel.value;
+    sel.innerHTML='<option value="">— choose from your list —</option>'+
+      gaps.map((g,k)=>`<option value="${k}">${g.text.replace(/</g,'&lt;').slice(0,110)}${g.text.length>110?'…':''}</option>`).join('')+
+      '<option value="new">+ Something else — I\'ll write it here</option>';
+    sel.value=prev&&[...sel.options].some(o=>o.value===prev)?prev:'';
+    toggleGapNew(i);
+  });
+}
+function toggleGapNew(i){
+  const sel=document.getElementById('gp'+i);const box=document.getElementById('gnWrap'+i);
+  if(sel&&box)box.style.display=sel.value==='new'?'block':'none';
+}
+
+/* ============================================================
+   UI STATE
+   ============================================================ */
+const modState=[]; // {certFile,poaFile,meta}
+function setFileName(input,spanId){
+  const s=document.getElementById(spanId);
+  if(input.files&&input.files[0]){s.textContent=input.files[0].name;s.className='fname';}
+  else{s.textContent='No file chosen';s.className='fname empty';}
+}
+function opts(list){return list.map(o=>`<option value="${o[0]}">${o[0]} — ${o[1]}</option>`).join('');}
+
+function buildModuleCards(){
+  const n=Math.max(1,Math.min(40,parseInt(document.getElementById('modCount').value)||1));
+  const host=document.getElementById('modules');host.innerHTML='';modState.length=0;
+  for(let i=0;i<n;i++){
+    modState.push({certFile:null,poaFile:null,meta:{}});
+    const d=document.createElement('div');d.className='modcard';
+    d.innerHTML=`
+      <h3>Module ${i+1}</h3>
+      <div class="grid">
+        <div class="file">
+          <label class="filebtn" for="cert${i}">Certificate (PDF)…</label>
+          <input type="file" id="cert${i}" accept="application/pdf">
+          <span class="fname empty" id="certN${i}">No file</span>
+        </div>
+        <div class="file">
+          <label class="filebtn" for="poa${i}">Program of Activities (PDF)…</label>
+          <input type="file" id="poa${i}" accept="application/pdf">
+          <span class="fname empty" id="poaN${i}">No file</span>
+        </div>
+      </div>
+      <div class="status" id="afN${i}"></div>
+
+      <label>Title of module <span class="autotag">read from your uploads</span></label>
+      <input type="text" id="t${i}" class="auto">
+      <label>Date conducted <span class="autotag">read from your uploads</span></label>
+      <input type="text" id="dc${i}" class="auto">
+      <div id="recall${i}"></div>
+
+      <label>Which of your skill gaps or challenges did this module address?
+        <span class="youtag">your list</span><span class="cite">3.3.2</span></label>
+      <select id="gp${i}" onchange="toggleGapNew(${i})"><option value="">— choose from your list —</option></select>
+      <div id="gnWrap${i}" style="display:none">
+        <textarea id="gn${i}" placeholder="Write it in your own words. Add it to your list above so you can reuse it."></textarea>
+      </div>
+
+      <label>Which domain was it?</label>
+      <select id="dm${i}"><option value="">— choose —</option>${opts(DOMAINS)}</select>
+
+      <label>What happened at work that made this worth addressing? <span class="youtag">your words</span></label>
+      <textarea id="gs${i}" placeholder="One concrete instance — what you were handling, what was harder than it should have been, and what it cost in time, rework, or confidence."></textarea>
+
+      <label>Professional development goal <span class="cite">3.3.3</span></label>
+      <select id="pd${i}"><option value="">— choose —</option>${opts(PDGS)}</select>
+
+      <label>Level of learning demonstrated <span class="cite">4.2</span></label>
+      <select id="bl${i}"><option value="">— choose —</option>${opts(BLOOM)}</select>
+
+      <label>What can you now do that you could not do before — and by when will you be doing it?
+        <span class="youtag">your words</span><span class="cite">3.3.4</span></label>
+      <textarea id="oc${i}" placeholder="Name the task or output, how you would know it is working, and a timeframe."></textarea>
+
+      <label>Beyond finishing the module, what did you do with it? <span class="youtag">your words</span><span class="cite">3.4</span></label>
+      <textarea id="ac${i}" placeholder="Who you talked to, what you tried at work, what you changed or produced."></textarea>
+
+      <label>What is different in your work now, and who benefits? <span class="youtag">your words</span><span class="cite">3.6</span></label>
+      <textarea id="sm${i}" placeholder="Name the effect on your employer, clients, or team — not only on yourself."></textarea>
+
+      <div id="rep${i}"></div>`;
+    host.appendChild(d);
+    document.getElementById('cert'+i).addEventListener('change',function(){
+      modState[i].certFile=this.files[0]||null;setFileName(this,'certN'+i);autofill(i);});
+    document.getElementById('poa'+i).addEventListener('change',function(){
+      modState[i].poaFile=this.files[0]||null;setFileName(this,'poaN'+i);autofill(i);});
+    document.getElementById('gs'+i).addEventListener('input',()=>repetitionCheck(i));
+  }
+  refreshGapPickers();
+}
+
+async function autofill(i){
+  const st=document.getElementById('afN'+i);st.className='status work';st.textContent='Reading uploads…';
+  try{
+    let title='',date='',objectives=null,minutes=null;
+    if(modState[i].certFile){const c=parseCert(await pdfText(modState[i].certFile));
+      if(c.title)title=c.title;if(c.date)date=c.date;}
+    if(modState[i].poaFile){const p=parsePOA(await pdfText(modState[i].poaFile),modState[i].poaFile.name);
+      if(!title&&p.title)title=p.title;if(p.objectives)objectives=p.objectives;if(p.minutes)minutes=p.minutes;}
+    if(title)document.getElementById('t'+i).value=title;
+    if(date)document.getElementById('dc'+i).value=date;
+    modState[i].meta={objectives,minutes};
+    // objectives shown on screen only, to jog memory — never printed in the narrative
+    const box=document.getElementById('recall'+i);
+    box.innerHTML=objectives&&objectives.length
+      ? `<div class="fromlist"><b style="font-size:12px;color:#1f3a5f">What this module covered</b>
+         <span class="hint" style="display:block;margin:2px 0 6px">Shown to jog your memory. Not reprinted in the narrative — the Program of Activities right before it already lists these.</span>
+         <ul style="margin:4px 0 0;padding-left:18px;font-size:12.5px;color:#475569">${objectives.map(o=>'<li>'+o.replace(/</g,'&lt;')+'</li>').join('')}</ul></div>`
+      : '';
+    st.className='status ok';
+    st.textContent='Filled ✓'+(minutes?` — ${minutes} minutes on record.`:'')+' Now answer the parts only you can answer.';
+  }catch(e){st.className='status err';st.textContent='Could not read automatically — please type the title and date manually.';}
+}
+
+/* similarity check across modules so 36 reports don't read identically */
+function tokens(s){return new Set(String(s).toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>3))}
+function similarity(a,b){const A=tokens(a),B=tokens(b);if(!A.size||!B.size)return 0;
+  let n=0;A.forEach(w=>{if(B.has(w))n++});return n/new Set([...A,...B]).size;}
+function repetitionCheck(i){
+  const box=document.getElementById('rep'+i);if(!box)return;
+  const mine=(gapTextFor(i)+' '+val('gs'+i)).trim();
+  if(mine.replace(/\s/g,'').length<30){box.innerHTML='';return;}
+  let worst=null;
+  modState.forEach((_,k)=>{
+    if(k===i)return;
+    const other=(gapTextFor(k)+' '+val('gs'+k)).trim();
+    if(other.replace(/\s/g,'').length<30)return;
+    const s=similarity(mine,other);
+    if(s>0.45&&(!worst||s>worst.s))worst={s,k};
+  });
+  box.innerHTML=worst
+    ? `<div class="flag"><b>Very similar to Module ${worst.k+1}.</b> The Council reads these side by side. Worth making this one
+       specific to what <i>this</i> module actually changed.</div>` : '';
+}
+function gapTextFor(i){
+  const sel=document.getElementById('gp'+i);if(!sel)return '';
+  if(sel.value==='new')return val('gn'+i);
+  if(sel.value==='')return '';
+  const gaps=readGaps();return gaps[+sel.value]?gaps[+sel.value].text:'';
+}
+
+function loadSample(){
+  document.getElementById('modCount').value=2;buildModuleCards();
+  const P={p_name:'Juan D. Dela Cruz',p_license:'0000000',p_issued:'June 07, 2015',p_valid:'June 22, 2027',
+    p_cell:'0900-000-0000',p_residence:'123 Sample St., Brgy. Poblacion, Sample City',
+    p_email:'sample@example.com',p_company:'Sample Trading Corporation',p_position:'Finance Manager',
+    p_appdate:'June 04, 2026',
+    p_duties:'Monthly financial reporting, budget preparation and variance analysis, monitoring of the daily cash position, and coordination with external auditors.'};
+  for(const k in P){const e=document.getElementById(k);if(e)e.value=P[k];}
+  document.getElementById('gapList').innerHTML='';
+  addGap('Our cash reporting is accurate but backward-looking; I have never had to build a forward view I could defend to management.');
+  addGap('I rely on the auditors to flag liquidity risk rather than surfacing it myself in the monthly pack.');
+  addGap('I would like a sharper answer when the board asks what happens to cash under a downside scenario.');
+  refreshGapPickers();
+  setStatus('Sample data loaded. Uploads are still needed for the certificate and activities pages.','ok');
+}
+
+/* ============================================================
+   MERGE + BUILD
+   ============================================================ */
+function val(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+function setStatus(msg,cls){const s=document.getElementById('status');s.textContent=msg;s.className='status '+(cls||'');}
+function collectPersonal(){
+  return{name:val('p_name'),profession:val('p_profession'),licenseNo:val('p_license'),
+    dateIssued:val('p_issued'),validUntil:val('p_valid'),residence:val('p_residence'),
+    telephone:val('p_tel'),fax:'',cellphone:val('p_cell'),email:val('p_email'),
+    companyName:val('p_company'),position:val('p_position'),companyAddress:'',companyTel:'',
+    cpdCouncil:val('p_council')||'Accountancy',applicationDate:val('p_appdate'),
+    duties:val('p_duties'),
+    moduleTitles:modState.map((_,i)=>val('t'+i)).filter(Boolean)};
+}
+function labelOf(list,v){const f=list.find(x=>x[0]===v);return f?f[0]+' — '+f[1]:'';}
+
+async function addPdfBytes(master,bytes,tag){
+  const src=await PDFDocument.load(bytes,{ignoreEncryption:true});
+  const pages=await master.copyPages(src,src.getPageIndices());
+  pages.forEach(p=>{master.addPage(p);PAGE_TAGS.push(tag);});
+}
+async function addImagePage(master,file,tag){
+  const bytes=new Uint8Array(await file.arrayBuffer());const t=(file.type||'').toLowerCase();
+  let img;
+  if(t.includes('png'))img=await master.embedPng(bytes);
+  else if(t.includes('jpeg')||t.includes('jpg'))img=await master.embedJpg(bytes);
+  else throw new Error('ID image must be JPG or PNG (an iPhone HEIC photo will not work — export it as JPEG first).');
+  const PW=612,PH=792,M=18;const maxW=PW-M*2,maxH=PH-M*2;
+  const sc=Math.min(maxW/img.width,maxH/img.height);const w=img.width*sc,h=img.height*sc;
+  const pg=master.addPage([PW,PH]);pg.drawImage(img,{x:(PW-w)/2,y:(PH-h)/2,width:w,height:h});
+  PAGE_TAGS.push(tag);
+}
+async function genDoc(drawFn,data){
+  const doc=await PDFDocument.create();
+  const fonts={r:await doc.embedFont(StandardFonts.Helvetica),b:await doc.embedFont(StandardFonts.HelveticaBold)};
+  drawFn(doc,fonts,data);return await doc.save();
+}
+let PAGE_TAGS=[];
+
+async function stampFooters(master,personal){
+  const font=await master.embedFont(StandardFonts.Helvetica);
+  const pages=master.getPages();const total=pages.length;
+  pages.forEach((pg,idx)=>{
+    const {width}=pg.getSize();
+    const left=(PAGE_TAGS[idx]||'').slice(0,72);
+    const right=`Page ${idx+1} of ${total}`;
+    try{
+      pg.drawText(left,{x:26,y:16,size:7,font,color:rgb(.45,.45,.45)});
+      pg.drawText(right,{x:width-26-font.widthOfTextAtSize(right,7),y:16,size:7,font,color:rgb(.45,.45,.45)});
+    }catch(e){/* rotated or unusual page boxes — skip silently */}
+  });
+}
+
+async function buildPacket(){
+  const btn=document.getElementById('buildBtn');btn.disabled=true;
+  document.getElementById('output').innerHTML='';PAGE_TAGS=[];
+  try{
+    const personal=collectPersonal();
+    if(!personal.name){setStatus('Please enter your name first.','err');btn.disabled=false;return;}
+    if(!personal.duties){setStatus('Please fill in your work functions in step 2 — every narrative report needs it.','err');btn.disabled=false;return;}
+    setStatus('Building packet…','work');
+    const master=await PDFDocument.create();
+    const who=personal.name;
+
+    // 1. PIC
+    const idInput=document.getElementById('idFile');
+    if(idInput.files&&idInput.files[0]){const f=idInput.files[0];
+      if((f.type||'').includes('pdf'))await addPdfBytes(master,new Uint8Array(await f.arrayBuffer()),who+' · Professional ID Card');
+      else await addImagePage(master,f,who+' · Professional ID Card');}
+
+    // 2. CPDD-03
+    await addPdfBytes(master,await genDoc(GEN.drawCPDD,personal),who+' · CPDD-03 Application Form');
+
+    // 3. per module: cert -> poa -> narrative
+    const blanks=[];
+    for(let i=0;i<modState.length;i++){
+      const title=val('t'+i)||('Module '+(i+1));
+      const tag=`Module ${i+1} of ${modState.length} · ${title}`;
+      if(modState[i].certFile)await addPdfBytes(master,new Uint8Array(await modState[i].certFile.arrayBuffer()),tag+' · Certificate');
+      if(modState[i].poaFile)await addPdfBytes(master,new Uint8Array(await modState[i].poaFile.arrayBuffer()),tag+' · Program of Activities');
+
+      const md={
+        title, dateConducted:val('dc'+i),
+        participantName:personal.name, licenseNo:personal.licenseNo,
+        position:personal.position, company:personal.companyName, duties:personal.duties,
+        domain:labelOf(DOMAINS,val('dm'+i)),
+        gap:gapTextFor(i), gapStory:val('gs'+i),
+        pdg:labelOf(PDGS,val('pd'+i)),
+        bloom:labelOf(BLOOM,val('bl'+i)),
+        outcome:val('oc'+i), activities:val('ac'+i), summary:val('sm'+i)
+      };
+      ['gap','gapStory','outcome','activities','summary'].forEach(k=>{if(!md[k])blanks.push(`Module ${i+1}`);});
+      await addPdfBytes(master,await genDoc(GEN.drawNarrative,md),tag+' · Narrative Report');
+    }
+
+    await stampFooters(master,personal);
+
+    const bytes=await master.save();
+    const blob=new Blob([bytes],{type:'application/pdf'});const url=URL.createObjectURL(blob);
+    const fn=(personal.name.replace(/[^a-z0-9]+/gi,'_')||'CPDAS')+'_CPDAS_Packet.pdf';
+    document.getElementById('output').innerHTML=
+      `<a class="dl btn" href="${url}" download="${fn}">⬇ Download ${fn}</a>
+       <iframe src="${url}#toolbar=1"></iframe>`;
+    const uniq=[...new Set(blanks)];
+    setStatus('Done ✓ — '+master.getPageCount()+' pages. '+
+      (uniq.length?`Note: blank answers appear as “—” in ${uniq.join(', ')}. `:'')+
+      'Review the preview, download, then print & sign.', uniq.length?'err':'ok');
+  }catch(e){console.error(e);setStatus('Error: '+e.message,'err');}
+  btn.disabled=false;
+}
+
+/* boot */
+addGap('');addGap('');addGap('');
+buildModuleCards();
+</script>
+</body>
+</html>
